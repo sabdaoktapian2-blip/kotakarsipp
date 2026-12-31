@@ -1,0 +1,1 @@
+{"name":"kotakarsip","private":true,"scripts":{"test":"node test/core.test.js"},"engines":{"node":">=20"}}

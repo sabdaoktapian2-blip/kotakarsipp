@@ -1,0 +1,49 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Cadangkan halaman situs milikmu menjadi satu ZIP."><title>Kotakarsip</title>
+<style>
+:root{--bg:#eef6f4;--surface:#ffffff;--text:#10302b;--muted:#4a655f;--accent:#0b6e63;--on:#ffffff;--border:#6f8a84;--danger:#a32d1f;--r:12px;--s:16px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:var(--s)}h1{font-size:2rem;line-height:1.2;margin:var(--s) 0}p{color:var(--muted)}
+form,ol{background:var(--surface);border-radius:var(--r);padding:var(--s)}ol{padding-left:36px}h2{margin-top:32px}a{color:var(--accent)}details{margin:8px 0}
+label{display:block;margin:8px 0}input[type=url]{width:100%;font:inherit;padding:12px;border:1px solid var(--border);border-radius:var(--r)}
+button{width:100%;font:inherit;font-weight:700;padding:12px;margin-top:8px;border-radius:var(--r);border:2px solid var(--accent);background:var(--accent);color:var(--on)}
+button.alt{background:var(--surface);color:var(--accent)}button:disabled{opacity:.6}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+code{display:block;word-break:break-all;color:var(--text)}#status.err{color:var(--danger)}svg{display:block;margin:var(--s) auto 0}
+</style></head><body><main>
+<svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Kotak arsip"><rect x="10" y="20" width="76" height="18" rx="4" fill="#0b6e63"/><path d="M16 42h64v36a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6z" fill="#10302b"/><rect x="36" y="50" width="24" height="7" rx="3" fill="#eef6f4"/></svg>
+<h1>Cadangkan situs milikmu</h1>
+<p>Simpan halaman depan beserta berkas pendukungnya dalam satu ZIP.</p>
+<form id="f">
+<label for="url">Alamat situs</label><input id="url" type="url" required placeholder="https://situsmu.id">
+<label><input type="checkbox" id="rename"> Beri nama ulang berkas</label>
+<label><input type="checkbox" id="noMedia"> Tanpa gambar dan font</label>
+<label><input type="checkbox" id="flatten"> Satukan dalam satu folder</label>
+<button type="button" class="alt" id="t">1. Minta kode verifikasi</button>
+<p id="proof" hidden></p>
+<button id="go">2. Buat ZIP</button>
+<p id="status" role="status"></p>
+</form>
+<p>Hanya untuk situs yang kamu miliki. Kepemilikan diperiksa sebelum ZIP dibuat.</p>
+<h2>Cara kerja</h2>
+<ol><li>Isi alamat situs, lalu minta kode verifikasi.</li><li>Pasang kode itu di situsmu.</li><li>Buat dan unduh ZIP.</li></ol>
+<h2>Harga</h2><p>Gratis. Batasnya 60 berkas atau 4 MB per arsip.</p>
+<h2>Tanya jawab</h2>
+<details><summary>Apakah semua halaman ikut tersimpan?</summary><p>Tidak. Hanya halaman depan dan berkas pendukungnya dari domain yang sama.</p></details>
+<details><summary>Apakah database dan kode server ikut?</summary><p>Tidak. Yang tersimpan hanya berkas yang bisa dibuka pengunjung.</p></details>
+<details><summary>Kenapa harus verifikasi?</summary><p>Supaya alat ini tidak dipakai menyalin situs orang lain.</p></details>
+<p><a href="/privasi.html">Privasi</a> · <a href="/ketentuan.html">Ketentuan</a></p>
+</main><script>
+const $=id=>document.getElementById(id);
+const say=(t,e)=>{$('status').textContent=t;$('status').className=e?'err':''};
+async function call(action){
+  if(!$('f').reportValidity())return;
+  $('go').disabled=$('t').disabled=true;say('Memproses…');
+  try{
+    const r=await fetch('/api/archive',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,url:$('url').value,rename:$('rename').checked,noMedia:$('noMedia').checked,flatten:$('flatten').checked})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'Server bermasalah ('+r.status+')')}
+    if(action==='token'){const j=await r.json();$('proof').hidden=false;$('proof').innerHTML='Buat berkas ini di situsmu:<code></code>Isinya:<code></code>';const c=$('proof').querySelectorAll('code');c[0].textContent=j.file;c[1].textContent=j.token;say('')}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=new URL($('url').value).hostname+'.zip';a.click();say('ZIP diunduh.')}
+  }catch(e){say(e.message,true)}
+  $('go').disabled=$('t').disabled=false;
+}
+$('t').onclick=()=>call('token');$('f').onsubmit=e=>{e.preventDefault();call('zip')};
+</script></body></html>
